@@ -1,0 +1,83 @@
+name: infrastructure
+
+on:
+    workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+    infrastructure:
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout Repository
+              uses: actions/checkout@v4 
+
+            - name: Configure AWS Role
+              uses: aws-actions/configure-aws-credentials@v5
+              with:
+                role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+                aws-region: ${{ vars.AWS_REGION}}
+
+            - name: Setup Terraform
+              uses: hashicorp/setup-terraform@v3           
+
+            - name: Create backend.hcl
+              working-directory: terraform/infra
+              run: |
+                cat > backend.hcl <<EOF
+                bucket       = "${{ vars.TERRAFORM_STATE_BUCKET }}"
+                key          = "terraform.tfstate"
+                region       = "${{ vars.AWS_REGION}}"
+                encrypt      = true
+                use_lockfile = true
+                EOF
+            
+            - name: Create Terraform Variables
+              working-directory: terraform/infra
+              env:
+                TF_VARS: ${{ secrets.TF_VARS }}
+              run: |
+                umask 077
+                cat > terraform.tfvars <<EOF
+                $TF_VARS
+                EOF
+
+            - name: Create SSH Public Key
+              working-directory: terraform/infra
+              run: |
+                echo '${{ vars.EC2_PUBLIC_KEY }}' > key.pub
+
+            - name: Terraform Init
+              working-directory: terraform/infra
+              run: terraform init -backend-config=backend.hcl
+
+            - name: Terraform Plan
+              working-directory: terraform/infra
+              run: terraform plan -input=false -var="ssh_public_key=${{ vars.EC2_PUBLIC_KEY }}" 
+
+            - name: Terraform Apply
+              working-directory: terraform/infra
+              run: terraform apply -auto-approve -input=false -var="ssh_public_key=${{ vars.EC2_PUBLIC_KEY }}"
+
+            - name: Check Ansible Inventory
+              run: cat ansible/inventory.ini
+
+            - name: Install Ansible
+              run: | 
+                sudo apt-get update
+                sudo apt-get install -y ansible 
+
+            - name: Set Up private key
+              working-directory: ansible
+              run: |
+                echo '${{ secrets.EC2_SSH_PRIVATE_KEY }}' > key.pem
+                chmod 600 key.pem
+
+            - name: Run ansible 
+              working-directory: ansible
+              run: ansible-playbook site.yml
+
+            
