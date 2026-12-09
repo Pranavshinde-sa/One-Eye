@@ -4,7 +4,7 @@ data "aws_ami" "ubuntu" {
 
   filter {
     name   = "name"
-    values = ["ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-*"]
+    values = ["ubuntu/images/hvm-ssd-gp3/ubuntu-resolute-26.04-amd64-server-*"]
   }
 }
 
@@ -41,9 +41,5 @@ resource "aws_instance" "node" {
   tags = {
     Name = "${var.name}-${local.node_names[count.index]}"
     Role = count.index == 0 ? "server" : "agent"
-  }
-
-  lifecycle {
-    ignore_changes = [ami] 
   }
 }
