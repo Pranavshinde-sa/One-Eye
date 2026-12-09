@@ -33,9 +33,11 @@ jobs:
 
       - name: Terraform Plan
         working-directory: terraform/bootstrap
-        run: terraform plan -var="bucket_name=${{ vars.TERRAFORM_STATE_BUCKET }}"
+        run: terraform plan -var="bucket_name=${{ vars.TERRAFORM_STATE_BUCKET }}" -var="region=${{ vars.AWS_REGION }}"
+
 
       - name: Terraform Apply
         working-directory: terraform/bootstrap
-        run: terraform apply -auto-approve -var="bucket_name=${{ vars.TERRAFORM_STATE_BUCKET }}"
+        run: terraform apply -auto-approve -var="bucket_name=${{ vars.TERRAFORM_STATE_BUCKET }}" -var="region=${{ vars.AWS_REGION }}"
+
 
