@@ -24,4 +24,18 @@ jobs:
       - name: Verify AWS identity
         run: aws sts get-caller-identity
 
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Intialize Bootstrap
+        run: terraform init 
+        working-directory: terraform/bootstrap
+
+      - name: Terraform Plan
+        working-directory: terraform/bootstrap
+        run: terraform plan -var="bucket_name=${{ vars.TERRAFORM_STATE_BUCKET }}"
+
+      - name: Terraform Apply
+        working-directory: terraform/bootstrap
+        run: terraform apply -auto-approve -var="bucket_name=${{ vars.TERRAFORM_STATE_BUCKET }}"
 
